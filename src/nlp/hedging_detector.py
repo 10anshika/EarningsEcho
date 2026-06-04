@@ -100,6 +100,35 @@ PLAUSIBILITY_SHIELDS: list[str] = [
     "in certain situations",
 ]
 
+# Category 5: Financial hedges
+FINANCIAL_HEDGES: list[str] = [
+    "headwinds",
+    "tailwinds",
+    "limited visibility",
+    "macro uncertainty",
+    "macro environment",
+    "challenging environment",
+    "not immune",
+    "we are monitoring",
+    "difficult to quantify",
+    "subject to change",
+    "execution risk",
+    "timing uncertainty",
+    "market conditions",
+    "dependent on",
+    "remains to be seen",
+    "too early to say",
+    "too early to tell",
+    "we will see",
+    "we'll see",
+    "we cannot predict the timing",
+    "geopolitical",
+    "inflationary pressure",
+    "supply chain",
+    "cost pressure",
+    "margin pressure",
+]
+
 # Compile all phrases into one lookup structure
 _ALL_PHRASES: dict[str, str] = {}  # phrase -> category
 for _phrase in EPISTEMIC_HEDGES:
@@ -110,6 +139,9 @@ for _phrase in SHIELDS:
     _ALL_PHRASES[_phrase] = "shield"
 for _phrase in PLAUSIBILITY_SHIELDS:
     _ALL_PHRASES[_phrase] = "plausibility"
+for _phrase in FINANCIAL_HEDGES:
+    _ALL_PHRASES[_phrase] = "financial"
+
 
 # Pre-compile a single regex that matches any phrase (word-boundary aware)
 # Sort by length descending so longer phrases match preferentially
@@ -163,6 +195,7 @@ def score_hedging(text: str) -> dict:
         "approximator": 0,
         "shield": 0,
         "plausibility": 0,
+        "financial": 0,
     }
     phrase_freq: dict[str, int] = {}
 
@@ -184,6 +217,7 @@ def score_hedging(text: str) -> dict:
         "approximator_count": category_counts["approximator"],
         "shield_count": category_counts["shield"],
         "plausibility_count": category_counts["plausibility"],
+        "financial_count": category_counts["financial"],
         "uncertainty_flag": hedging_density > HIGH_UNCERTAINTY_THRESHOLD,
         "top_phrases": top_phrases,
     }

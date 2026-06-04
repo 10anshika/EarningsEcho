@@ -110,5 +110,6 @@
     "sentiment_contribution": 7.3,
     "vocab_contribution": 15.91,
     "trajectory_contribution": 0.0
-  }
+  },
+  "pr_qa_divergence": 0.0653
 }

@@ -1,0 +1,6 @@
+model,accuracy,precision,recall,f1,roc_auc,n_eval,coverage
+RuleBaseline_P80P20,0.5481,0.5,0.5902,0.5414,0.5518,135,0.5947
+GradientBoosting,0.533,0.5663,0.4017,0.47,0.5035,227,1.0
+Ensemble_Soft,0.5242,0.5672,0.3248,0.413,0.4819,227,1.0
+RandomForest,0.5154,0.5368,0.4359,0.4811,0.4998,227,1.0
+LogisticRegression,0.4846,0.0,0.0,0.0,0.4812,227,1.0

@@ -1,0 +1,10 @@
+Planned changes implemented so far:
+- Created scripts/fetch_more_mf_transcripts.py (Step 1)
+
+Remaining per task:
+- Edit scripts/recompute_divergence.py (Step 2)
+- Edit src/experiments/ml_comparison.py (Step 3)
+- Edit src/experiments/walkforward_backtest.py (Step 4)
+- Edit run_experiments.py (Step 5)
+- Add run order script/README snippet (Step 6) if not present
+

@@ -209,9 +209,56 @@ def _extract_ticker(source_path: Path, fallback: Optional[str] = None) -> str:
 # Public API
 # ---------------------------------------------------------------------------
 
+def split_qa_speakers(qa_text: str) -> dict:
+    """Split QA text into mgmt vs analyst speaker turns.
+
+    Speaker turns are detected via a label at the start of a line.
+
+    Each block after a speaker label is tagged as:
+      - "analyst" if the preceding speaker label contains any of
+        ["Analyst", "Research", "Capital", "Securities", "Partners",
+         "Question", "[Q]"]
+      - otherwise "management"
+
+    If no speaker labels are found at all, everything is treated as management.
+    """
+    SPEAKER_LINE = re.compile(r"^([A-Z][A-Za-z\s\.\-]+?):\s", re.MULTILINE)
+
+    speaker_matches = list(SPEAKER_LINE.finditer(qa_text or ""))
+
+    if not speaker_matches:
+        return {"mgmt_text": qa_text, "analyst_text": ""}
+
+    analyst_markers = ["Analyst", "Research", "Capital", "Securities", "Partners", "Question", "[Q]"]
+
+    blocks_mgmt: list[str] = []
+    blocks_analyst: list[str] = []
+
+    for i, m in enumerate(speaker_matches):
+        label = (m.group(1) or "").strip()
+        start = m.end()
+
+        end = speaker_matches[i + 1].start() if i + 1 < len(speaker_matches) else len(qa_text)
+        block = qa_text[start:end].strip()
+        if not block:
+            continue
+
+        tag = "analyst" if any(tok in label for tok in analyst_markers) else "management"
+        if tag == "analyst":
+            blocks_analyst.append(block)
+        else:
+            blocks_mgmt.append(block)
+
+    return {
+        "mgmt_text": "\n\n".join(blocks_mgmt).strip(),
+        "analyst_text": "\n\n".join(blocks_analyst).strip(),
+    }
+
+
 def parse_transcript(source_path: str | Path) -> dict:
     """
     Parse a single raw transcript JSON file saved by edgar_fetcher.
+
 
     Parameters
     ----------
@@ -239,6 +286,11 @@ def parse_transcript(source_path: str | Path) -> dict:
     opening_remarks, qa_section, sections_found = _split_sections(prepped)
     total_words = _word_count(opening_remarks) + _word_count(qa_section)
 
+    speakers = split_qa_speakers(qa_section)
+    mgmt_text = speakers["mgmt_text"]
+    analyst_text = speakers["analyst_text"]
+
+
     result = {
         "ticker": ticker,
         "date": date,
@@ -247,7 +299,10 @@ def parse_transcript(source_path: str | Path) -> dict:
         "word_count": total_words,
         "opening_remarks": opening_remarks,
         "qa_section": qa_section,
+        "mgmt_text": mgmt_text,
+        "analyst_text": analyst_text,
         "sections_found": sections_found,
+
     }
 
     logger.info(

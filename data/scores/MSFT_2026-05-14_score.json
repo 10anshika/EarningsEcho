@@ -13,6 +13,7 @@
     "approximator_count": 0,
     "shield_count": 1,
     "plausibility_count": 0,
+    "financial_count": 0,
     "uncertainty_flag": false,
     "top_phrases": [
       [
@@ -26,6 +27,10 @@
     "opening_negative_ratio": 0.0,
     "opening_neutral_ratio": 0.4,
     "opening_sentence_count": 5,
+    "mgmt_positive_ratio": 0.2,
+    "mgmt_negative_ratio": 0.0,
+    "mgmt_neutral_ratio": 0.8,
+    "mgmt_sentence_count": 10,
     "qa_positive_ratio": 0.2,
     "qa_negative_ratio": 0.0,
     "qa_neutral_ratio": 0.8,
@@ -35,6 +40,9 @@
     "overall_neutral_ratio": 0.6667,
     "sentiment_trajectory": 0.2974
   },
+  "pr_qa_divergence": 0.2601,
+  "mgmt_neg_ratio": 0.0,
+  "mgmt_pos_ratio": 0.2,
   "vocab": {
     "forward_count": 2,
     "backward_count": 1,

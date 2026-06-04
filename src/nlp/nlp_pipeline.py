@@ -46,6 +46,9 @@ def analyze(parsed_json_path: str | Path, pipe=None) -> dict:
     date = parsed.get("date", "unknown")
     opening = parsed.get("opening_remarks", "")
     qa = parsed.get("qa_section", "")
+    mgmt_text = parsed.get("mgmt_text", "")
+    analyst_text = parsed.get("analyst_text", "")
+
     full_text = f"{opening}\n\n{qa}".strip()
 
     logger.info(f"Analyzing {ticker} {date} — {parsed.get('word_count', 0):,} words")
@@ -59,9 +62,42 @@ def analyze(parsed_json_path: str | Path, pipe=None) -> dict:
     hedge_result = score_hedging(opening)
 
     # Sentiment: scored across both sections for trajectory
-    sentiment_result = score_text(opening, qa, pipe=pipe)
+    sentiment_result = score_text(opening, qa, mgmt_text=mgmt_text, pipe=pipe)
+
+    # (Optional) keep analyst_text available for future usage
+    _ = analyst_text
+
+
+
+    # PR vs QA divergence: cosine distance over the {pos, neg, neutral} ratios
+    from scipy.spatial.distance import cosine
+
+    pr_vec = [
+        sentiment_result["opening_positive_ratio"],
+        sentiment_result["opening_negative_ratio"],
+        sentiment_result["opening_neutral_ratio"],
+    ]
+    qa_vec = [
+        sentiment_result["qa_positive_ratio"],
+        sentiment_result["qa_negative_ratio"],
+        sentiment_result["qa_neutral_ratio"],
+    ]
+
+    if (
+        sum(pr_vec) == 0
+        or sum(qa_vec) == 0
+        or sentiment_result["qa_sentence_count"] == 0
+    ):
+        pr_qa_divergence = 0.0
+    else:
+        pr_qa_divergence = round(float(cosine(pr_vec, qa_vec)), 4)
+
+
+
 
     # Vocab: scored on opening_remarks (forward/backward balance of narrative)
+
+
     vocab_result = score_vocab(opening)
 
     # --- Composite score ---
@@ -77,7 +113,12 @@ def analyze(parsed_json_path: str | Path, pipe=None) -> dict:
         # Sub-module outputs
         "hedging": hedge_result,
         "sentiment": sentiment_result,
+        "pr_qa_divergence": pr_qa_divergence,
+        "mgmt_neg_ratio": float(sentiment_result.get("mgmt_negative_ratio", 0.0)),
+        "mgmt_pos_ratio": float(sentiment_result.get("mgmt_positive_ratio", 0.0)),
+
         "vocab": vocab_result,
+
         # Composite
         **composite,
     }

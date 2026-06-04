@@ -139,5 +139,6 @@
     "hedging_contribution": 7.63,
     "sentiment_contribution": 7.0,
     "vocab_contribution": 11.54
-  }
+  },
+  "pr_qa_divergence": 0.1183
 }

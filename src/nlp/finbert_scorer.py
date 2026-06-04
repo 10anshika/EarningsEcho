@@ -137,9 +137,12 @@ def _aggregate(classified: list[dict]) -> dict:
 def score_text(
     opening_remarks: str,
     qa_section: str,
+    mgmt_text: str = "",
     pipe=None,
 ) -> dict:
+
     """
+
     Run FinBERT sentence-level classification on both text sections.
 
     Parameters
@@ -163,16 +166,28 @@ def score_text(
 
     opening_sents = _split_sentences(opening_remarks)
     qa_sents = _split_sentences(qa_section)
+    mgmt_sents = _split_sentences(mgmt_text or "")
+
 
     logger.debug(
         f"Scoring {len(opening_sents)} opening + {len(qa_sents)} QA sentences"
+        f" + {len(mgmt_sents)} mgmt sentences"
     )
+
 
     opening_classified = _classify_sentences(opening_sents, pipe)
     qa_classified = _classify_sentences(qa_sents, pipe)
 
+    if mgmt_text and mgmt_text.strip():
+        mgmt_classified = _classify_sentences(mgmt_sents, pipe)
+    else:
+        mgmt_classified = []
+
+
     opening_agg = _aggregate(opening_classified)
     qa_agg = _aggregate(qa_classified)
+    mgmt_agg = _aggregate(mgmt_classified)
+
 
     # Combined across both sections
     all_classified = opening_classified + qa_classified
@@ -182,21 +197,45 @@ def score_text(
     # (higher in opening than in Q&A)
     trajectory = opening_agg["avg_positive"] - qa_agg["avg_positive"]
 
+    # Management ratios required by downstream code.
+    # If mgmt_text is empty, set all to 0.0.
+    if not mgmt_text or not mgmt_text.strip():
+        mgmt_pos_ratio = 0.0
+        mgmt_neg_ratio = 0.0
+        mgmt_neu_ratio = 0.0
+        mgmt_sentence_count = 0
+    else:
+        mgmt_pos_ratio = round(mgmt_agg["positive_ratio"], 4)
+        mgmt_neg_ratio = round(mgmt_agg["negative_ratio"], 4)
+        mgmt_neu_ratio = round(mgmt_agg["neutral_ratio"], 4)
+        mgmt_sentence_count = mgmt_agg["sentence_count"]
+
     return {
         # Opening section
         "opening_positive_ratio": round(opening_agg["positive_ratio"], 4),
         "opening_negative_ratio": round(opening_agg["negative_ratio"], 4),
         "opening_neutral_ratio": round(opening_agg["neutral_ratio"], 4),
         "opening_sentence_count": opening_agg["sentence_count"],
+
+        # Management speaker-specific section
+        "mgmt_positive_ratio": mgmt_pos_ratio,
+        "mgmt_negative_ratio": mgmt_neg_ratio,
+        "mgmt_neutral_ratio": mgmt_neu_ratio,
+        "mgmt_sentence_count": mgmt_sentence_count,
+
         # QA / tables section
         "qa_positive_ratio": round(qa_agg["positive_ratio"], 4),
         "qa_negative_ratio": round(qa_agg["negative_ratio"], 4),
         "qa_neutral_ratio": round(qa_agg["neutral_ratio"], 4),
         "qa_sentence_count": qa_agg["sentence_count"],
+
         # Overall
         "overall_positive_ratio": round(overall_agg["positive_ratio"], 4),
         "overall_negative_ratio": round(overall_agg["negative_ratio"], 4),
         "overall_neutral_ratio": round(overall_agg["neutral_ratio"], 4),
+
         # Key derived metric
         "sentiment_trajectory": round(trajectory, 4),
     }
+
+

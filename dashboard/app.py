@@ -32,6 +32,8 @@ import streamlit as st
 import plotly.graph_objects as go
 import plotly.express as px
 import yfinance as yf
+import numpy as np
+
 
 # ---------------------------------------------------------------------------
 # Path bootstrap — ensure project root is importable
@@ -114,26 +116,70 @@ st.set_page_config(
 
 st.markdown("""
 <style>
+    /* Hide Streamlit chrome */
     [data-testid="stToolbar"]      { display: none !important; }
     [data-testid="stDecoration"]   { display: none !important; }
     [data-testid="stStatusWidget"] { display: none !important; }
     header[data-testid="stHeader"] { height: 0 !important; min-height: 0 !important; visibility: hidden !important; }
     #MainMenu                      { visibility: hidden !important; }
     footer                         { visibility: hidden !important; }
+
+    /* Layout */
     .block-container               { padding-top: 1rem !important; }
+
+    /* Sidebar */
     section[data-testid="stSidebar"] { top: 0 !important; }
-    section[data-testid="stSidebar"] { display: block !important; min-width: 18rem; }
-    section[data-testid="stSidebar"] > div { display: block !important; }
-    section[data-testid="stSidebar"] { 
-        display: flex !important; 
-        width: 18rem !important;
-        min-width: 18rem !important;
+    section[data-testid="stSidebar"] {
+        display: block !important;
+        min-width: 18rem;
+        width: 18rem;
+        background: #0F1520;
+        border-right: 1px solid rgba(255,255,255,0.06);
     }
-    section[data-testid="stSidebar"] > div:first-child {
-        width: 18rem !important;
+    section[data-testid="stSidebar"] > div { display: block !important; }
+    section[data-testid="stSidebar"] { display: flex !important; }
+    section[data-testid="stSidebar"] > div:first-child { width: 18rem !important; }
+
+    /* Make sidebar text nicer */
+    section[data-testid="stSidebar"] * {
+        color: #E8EDF2 !important;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji" !important;
+    }
+    section[data-testid="stSidebar"] .stCaption { color: #9FB0C1 !important; }
+
+    /* Global app background */
+    [data-testid="stAppViewContainer"] {
+        background: radial-gradient(1200px circle at 10% 0%, rgba(56,139,253,0.08), rgba(15,21,32,0) 55%),
+                    radial-gradient(900px circle at 90% 10%, rgba(186,117,23,0.10), rgba(15,21,32,0) 60%),
+                    #0B1020 !important;
+        border-radius: 14px;
+    }
+
+    /* Cards */
+    .ee-card {
+        background: rgba(255,255,255,0.92);
+        border: 1px solid rgba(24,95,165,0.14);
+        border-radius: 14px;
+        padding: 14px 16px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.10);
+    }
+    .ee-card-dark {
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 14px;
+        padding: 14px 16px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+
+    /* Streamlit buttons (basic) */
+    div.stButton > button {
+        border-radius: 10px !important;
+        padding: 0.5rem 1rem !important;
+        font-weight: 700 !important;
     }
 </style>
 """, unsafe_allow_html=True)
+
 
 # ---------------------------------------------------------------------------
 # Cached resources

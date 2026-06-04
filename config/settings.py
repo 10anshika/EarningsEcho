@@ -1,5 +1,4 @@
-"""
-settings.py
+"""settings.py
 Global configuration constants for EarningsEcho.
 
 Percentile thresholds are statistically honest on a small corpus —
@@ -26,10 +25,7 @@ ROOT_DIR: Path = Path(__file__).resolve().parents[1]
 # Signal assignment — percentile-based
 # ---------------------------------------------------------------------------
 
-# Top PERCENTILE_HIGH % of EW_Risk_Score → NEGATIVE (predict stock falls)
 PERCENTILE_HIGH: int = 80
-
-# Bottom PERCENTILE_LOW % of EW_Risk_Score → POSITIVE (predict stock rises)
 PERCENTILE_LOW: int = 20
 
 # ---------------------------------------------------------------------------
@@ -45,15 +41,63 @@ WEIGHTS_V1: dict[str, float] = {
     "hedging": 0.40,
     "negative_sentiment": 0.35,
     "backward_ratio": 0.25,
-}  # original
+}
 
 WEIGHTS_V2: dict[str, float] = {
     "hedging": 1 / 3,
     "negative_sentiment": 1 / 3,
     "backward_ratio": 1 / 3,
-}  # ablation best
+}
 
-ACTIVE_WEIGHTS: dict[str, float] = WEIGHTS_V2  # used by live pipeline
-MODEL_VERSION: str = "v2"
+WEIGHTS_V3: dict[str, float] = {
+    "hedging": 0.30,
+    "negative_sentiment": 0.35,
+    "backward_ratio": 0.20,
+    "pr_qa_divergence": 0.15,
+}
+
+
+def load_best_weights_from_grid() -> dict[str, float]:
+    """Load the top-row weights from data/ablation_grid_results.csv.
+
+    If the grid file doesn't exist or can't be parsed, falls back to WEIGHTS_V3.
+
+    Returns
+    -------
+    dict[str, float] with keys:
+      - hedging
+      - negative_sentiment
+      - backward_ratio
+      - pr_qa_divergence
+    """
+    grid_path = ROOT_DIR / "data" / "ablation_grid_results.csv"
+    try:
+        if not grid_path.exists():
+            logger.warning(f"Grid file not found: {grid_path}. Falling back to WEIGHTS_V3")
+            return dict(WEIGHTS_V3)
+
+        # Expect columns: w_hedging, w_negative_sentiment, w_backward_ratio, w_pr_qa_divergence
+        import pandas as pd
+
+        df = pd.read_csv(grid_path)
+        if df.empty:
+            logger.warning(f"Grid file is empty: {grid_path}. Falling back to WEIGHTS_V3")
+            return dict(WEIGHTS_V3)
+
+        top = df.iloc[0]
+        return {
+            "hedging": float(top.get("w_hedging", WEIGHTS_V3.get("hedging", 0.0))),
+            "negative_sentiment": float(top.get("w_negative_sentiment", WEIGHTS_V3.get("negative_sentiment", 0.0))),
+            "backward_ratio": float(top.get("w_backward_ratio", WEIGHTS_V3.get("backward_ratio", 0.0))),
+            "pr_qa_divergence": float(top.get("w_pr_qa_divergence", WEIGHTS_V3.get("pr_qa_divergence", 0.0))),
+        }
+    except Exception as exc:
+        logger.warning(f"Failed loading grid weights from {grid_path}: {exc}. Falling back to WEIGHTS_V3")
+        return dict(WEIGHTS_V3)
+
+
+ACTIVE_WEIGHTS: dict[str, float] = load_best_weights_from_grid()
+MODEL_VERSION: str = "v3"
 
 logger.debug(f"Loaded EarningsEcho settings MODEL_VERSION={MODEL_VERSION}")
+
