@@ -147,18 +147,13 @@ st.markdown("""
     /* Layout */
     .block-container               { padding-top: 1rem !important; }
 
-    /* Sidebar */
-    section[data-testid="stSidebar"] { top: 0 !important; }
+    /* Sidebar — style only, no display overrides that break collapse */
     section[data-testid="stSidebar"] {
-        display: block !important;
         min-width: 18rem;
         width: 18rem;
         background: #0F1520;
         border-right: 1px solid rgba(255,255,255,0.06);
     }
-    section[data-testid="stSidebar"] > div { display: block !important; }
-    section[data-testid="stSidebar"] { display: flex !important; }
-    section[data-testid="stSidebar"] > div:first-child { width: 18rem !important; }
 
     /* Make sidebar text nicer */
     section[data-testid="stSidebar"] * {
