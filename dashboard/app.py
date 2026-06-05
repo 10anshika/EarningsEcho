@@ -447,7 +447,9 @@ def _highlight_html(text: str, neg_map: dict[str, bool]) -> str:
         )
         if neg_map.get(sent, False):
             html_parts.append(
-                f'<span style="background:#FF4444;color:#FFFFFF;display:inline">{highlighted}</span> '
+                f'<span style="background:rgba(255,68,68,0.18);color:#E8EDF2;'
+                f'border-left:2px solid #FF4444;padding-left:5px;display:inline">'
+                f'{highlighted}</span> '
             )
         else:
             html_parts.append(highlighted + " ")
@@ -470,13 +472,13 @@ def render_transcript_panel(score_data: dict) -> None:
     lc1, lc2, _ = st.columns([1, 1, 4])
     with lc1:
         st.markdown(
-            '<span style="background:#FFA500;padding:3px 8px;border-radius:3px">'
+            '<span style="background:#FFA500;color:#1A1A1A;padding:3px 8px;border-radius:3px;font-weight:600">'
             'Hedging phrase</span>',
             unsafe_allow_html=True,
         )
     with lc2:
         st.markdown(
-            '<span style="background:#FF4444;color:#FFFFFF;padding:3px 8px;border-radius:3px">'
+            '<span style="background:rgba(255,68,68,0.18);color:#E8EDF2;border-left:2px solid #FF4444;padding:3px 8px;border-radius:3px;font-weight:600">'
             'Negative sentence</span>',
             unsafe_allow_html=True,
         )
