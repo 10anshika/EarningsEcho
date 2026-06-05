@@ -48,7 +48,27 @@ from src.nlp.finbert_scorer import load_pipeline, _split_sentences, _classify_se
 from src.nlp.nlp_pipeline import analyze
 from src.nlp.shap_explainer import explain_hedge_score
 from src.backtest.stats import compute_stats
-from src.tracking.mlflow_logger import log_run, get_recent_runs
+# MLflow is optional on Streamlit Cloud; it may be incompatible in some
+# environments (protobuf/opentelemetry issues). Import lazily/guarded.
+# NOTE: We must not crash at import-time.
+_MLFLOW_IMPORT_OK = False
+log_run = None  # type: ignore
+get_recent_runs = None  # type: ignore
+
+
+def _mlflow_lazy_init() -> None:
+    """Try importing MLflow helpers exactly once. Never raise."""
+    global _MLFLOW_IMPORT_OK, log_run, get_recent_runs
+    if _MLFLOW_IMPORT_OK:
+        return
+    try:
+        from src.tracking import mlflow_logger  # type: ignore
+        log_run = mlflow_logger.log_run  # type: ignore
+        get_recent_runs = mlflow_logger.get_recent_runs  # type: ignore
+        _MLFLOW_IMPORT_OK = True
+    except Exception:
+        _MLFLOW_IMPORT_OK = False
+
 
 SCORES_DIR      = ROOT / "data" / "scores"
 TRANSCRIPTS_DIR = ROOT / "data" / "transcripts"
@@ -758,7 +778,10 @@ def render_mlflow_sidebar() -> None:
         st.caption("MLflow tracking available in local mode only.")
         return
 
-    runs = get_recent_runs(n=10)
+    if _MLFLOW_IMPORT_OK and get_recent_runs is not None:
+        runs = get_recent_runs(n=10)
+    else:
+        runs = []
     if runs:
         run_rows = []
         for r in runs:
@@ -1031,7 +1054,10 @@ def _run_live_pipeline(ticker: str) -> Optional[dict]:
 
     # Log to MLflow (non-fatal if server not running)
     with st.spinner("Logging run to MLflow..."):
-        run_id = log_run(score, score_path=score_path)
+        if _MLFLOW_IMPORT_OK and log_run is not None:
+            run_id = log_run(score, score_path=score_path)
+        else:
+            run_id = None
         if run_id:
             st.success(f"Pipeline complete — {ticker} {score.get('date')}  |  MLflow run {run_id[:8]}")
         else:

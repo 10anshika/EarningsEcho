@@ -14,17 +14,29 @@ import os
 from pathlib import Path
 from typing import Optional
 
-import mlflow
 import pandas as pd
 from loguru import logger
+
+
+def _lazy_mlflow():
+    try:
+        import mlflow
+
+        return mlflow
+    except ImportError:
+        import logging
+
+        logging.getLogger(__name__).warning("mlflow not available, tracking disabled")
+        return None
+
 
 # ---------------------------------------------------------------------------
 # MLflow experiment config
 # ---------------------------------------------------------------------------
 
 EXPERIMENT_NAME = "EarningsEcho"
-TRACKING_URI     = "http://localhost:5000"
-FINBERT_MODEL    = "ProsusAI/finbert"
+TRACKING_URI = "http://localhost:5000"
+FINBERT_MODEL = "ProsusAI/finbert"
 
 _ROOT = Path(__file__).parents[2]
 BACKTEST_CSV = _ROOT / "data" / "backtest_results.csv"
@@ -32,6 +44,11 @@ BACKTEST_CSV = _ROOT / "data" / "backtest_results.csv"
 
 def _setup_mlflow() -> None:
     """Point MLflow at the local tracking server; create experiment if absent."""
+
+    mlflow = _lazy_mlflow()
+    if mlflow is None:
+        return
+
     mlflow.set_tracking_uri(TRACKING_URI)
     mlflow.set_experiment(EXPERIMENT_NAME)
 
@@ -58,9 +75,13 @@ def log_run(
     -------
     MLflow run_id string, or None if logging fails (non-fatal).
     """
-    ticker    = score_data.get("ticker", "UNKNOWN")
+    mlflow = _lazy_mlflow()
+    if mlflow is None:
+        return None
+
+    ticker = score_data.get("ticker", "UNKNOWN")
     call_date = score_data.get("date", "unknown")
-    run_name  = f"{ticker}_{call_date}"
+    run_name = f"{ticker}_{call_date}"
 
     try:
         _setup_mlflow()
@@ -71,32 +92,34 @@ def log_run(
     _captured: dict = {}  # holds run_id once the run body completes
     try:
         with mlflow.start_run(run_name=run_name) as run:
-            # ── Parameters ────────────────────────────────────────────────
-            mlflow.log_params({
-                "ticker":         ticker,
-                "filing_date":    call_date,
-                "whisper_model":  "none/text-only",
-                "finbert_model":  FINBERT_MODEL,
-                "source":         score_data.get("source", "edgar"),
-                "sections_found": str(score_data.get("sections_found", False)),
-                "risk_class":     score_data.get("risk_class", ""),
-            })
+            # ── Parameters ───────────────────────────────────────────────
+            mlflow.log_params(
+                {
+                    "ticker": ticker,
+                    "filing_date": call_date,
+                    "whisper_model": "none/text-only",
+                    "finbert_model": FINBERT_MODEL,
+                    "source": score_data.get("source", "edgar"),
+                    "sections_found": str(score_data.get("sections_found", False)),
+                    "risk_class": score_data.get("risk_class", ""),
+                }
+            )
 
             # ── Metrics ───────────────────────────────────────────────────
             hedge_raw = score_data.get("hedging", {})
-            sent_raw  = score_data.get("sentiment", {})
+            sent_raw = score_data.get("sentiment", {})
             vocab_raw = score_data.get("vocab", {})
 
             metrics: dict[str, float] = {
-                "ew_risk_score":   float(score_data.get("EW_Risk_Score", 0)),
-                "hedge_density":   float(hedge_raw.get("hedging_density", 0)),
-                "neg_sentiment":   float(sent_raw.get("overall_negative_ratio", 0)),
-                "backward_ratio":  float(vocab_raw.get("backward_ratio", 0)),
-                "hedging_norm":    float(score_data.get("hedging_norm", 0)),
-                "neg_sent_norm":   float(score_data.get("negative_sentiment_norm", 0)),
-                "backward_norm":   float(score_data.get("backward_ratio_norm", 0)),
+                "ew_risk_score": float(score_data.get("EW_Risk_Score", 0)),
+                "hedge_density": float(hedge_raw.get("hedging_density", 0)),
+                "neg_sentiment": float(sent_raw.get("overall_negative_ratio", 0)),
+                "backward_ratio": float(vocab_raw.get("backward_ratio", 0)),
+                "hedging_norm": float(score_data.get("hedging_norm", 0)),
+                "neg_sent_norm": float(score_data.get("negative_sentiment_norm", 0)),
+                "backward_norm": float(score_data.get("backward_ratio_norm", 0)),
                 "sent_trajectory": float(sent_raw.get("sentiment_trajectory", 0)),
-                "word_count":      float(score_data.get("word_count", 0)),
+                "word_count": float(score_data.get("word_count", 0)),
             }
 
             # Actual return from backtest CSV if available
@@ -142,6 +165,11 @@ def get_recent_runs(n: int = 10) -> list[dict]:
     actual_5d_return, risk_class, status, start_time.
     Empty list if server is unreachable.
     """
+
+    mlflow = _lazy_mlflow()
+    if mlflow is None:
+        return []
+
     try:
         _setup_mlflow()
         client = mlflow.tracking.MlflowClient(tracking_uri=TRACKING_URI)
@@ -157,20 +185,24 @@ def get_recent_runs(n: int = 10) -> list[dict]:
 
         result = []
         for r in runs:
-            params  = r.data.params
+            params = r.data.params
             metrics = r.data.metrics
-            result.append({
-                "run_id":           r.info.run_id[:8],
-                "ticker":           params.get("ticker", ""),
-                "filing_date":      params.get("filing_date", ""),
-                "ew_risk_score":    round(metrics.get("ew_risk_score", float("nan")), 2),
-                "actual_5d_return": round(metrics.get("actual_5d_return", float("nan")), 4)
-                                    if "actual_5d_return" in metrics else None,
-                "risk_class":       params.get("risk_class", ""),
-                "source":           params.get("source", ""),
-                "start_time":       pd.Timestamp(r.info.start_time, unit="ms")
-                                    .strftime("%Y-%m-%d %H:%M"),
-            })
+            result.append(
+                {
+                    "run_id": r.info.run_id[:8],
+                    "ticker": params.get("ticker", ""),
+                    "filing_date": params.get("filing_date", ""),
+                    "ew_risk_score": round(metrics.get("ew_risk_score", float("nan")), 2),
+                    "actual_5d_return": round(metrics.get("actual_5d_return", float("nan")), 4)
+                    if "actual_5d_return" in metrics
+                    else None,
+                    "risk_class": params.get("risk_class", ""),
+                    "source": params.get("source", ""),
+                    "start_time": pd.Timestamp(r.info.start_time, unit="ms").strftime(
+                        "%Y-%m-%d %H:%M"
+                    ),
+                }
+            )
         return result
 
     except Exception as exc:
@@ -186,6 +218,7 @@ def _lookup_actual_return(
     ticker: str, call_date: str, csv_path: Path
 ) -> Optional[float]:
     """Return the actual_5d return for (ticker, call_date) from the backtest CSV, or None."""
+
     if not csv_path.exists():
         return None
     try:
@@ -197,3 +230,4 @@ def _lookup_actual_return(
         return float(val) if pd.notna(val) else None
     except Exception:
         return None
+
