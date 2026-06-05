@@ -147,29 +147,6 @@ st.markdown("""
     /* Layout */
     .block-container               { padding-top: 1rem !important; }
 
-    /* Sidebar — style only, no display overrides that break collapse */
-    section[data-testid="stSidebar"] {
-        min-width: 18rem;
-        width: 18rem;
-        background: #0F1520;
-        border-right: 1px solid rgba(255,255,255,0.06);
-    }
-
-    /* Make sidebar text nicer */
-    section[data-testid="stSidebar"] * {
-        color: #E8EDF2 !important;
-        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji" !important;
-    }
-    section[data-testid="stSidebar"] .stCaption { color: #9FB0C1 !important; }
-
-    /* Global app background */
-    [data-testid="stAppViewContainer"] {
-        background: radial-gradient(1200px circle at 10% 0%, rgba(56,139,253,0.08), rgba(15,21,32,0) 55%),
-                    radial-gradient(900px circle at 90% 10%, rgba(186,117,23,0.10), rgba(15,21,32,0) 60%),
-                    #0B1020 !important;
-        border-radius: 14px;
-    }
-
     /* Cards */
     .ee-card {
         background: rgba(255,255,255,0.92);
@@ -186,7 +163,7 @@ st.markdown("""
         box-shadow: 0 10px 30px rgba(0,0,0,0.25);
     }
 
-    /* Streamlit buttons (basic) */
+    /* Streamlit buttons */
     div.stButton > button {
         border-radius: 10px !important;
         padding: 0.5rem 1rem !important;
@@ -813,21 +790,28 @@ def _inject_layout_styles() -> None:
         """
         <style>
         [data-testid="stSidebar"] {
-            width: 220px !important;
-            min-width: 220px !important;
+            width: 260px !important;
+            min-width: 260px !important;
+            background: #1D232A !important;
+        }
+        [data-testid="stSidebar"] > div:first-child {
             background: #1D232A !important;
         }
         [data-testid="stSidebar"] * {
             color: #E8EDF2 !important;
         }
-        [data-testid="stSidebar"] small, [data-testid="stSidebar"] .stCaption {
+        [data-testid="stSidebar"] small,
+        [data-testid="stSidebar"] .stCaption {
             color: #9FB0C1 !important;
         }
-        [data-testid="stAppViewContainer"] {
-            background: #FFFFFF !important;
+        [data-testid="stSidebar"] .stSelectbox label,
+        [data-testid="stSidebar"] .stTextInput label {
+            color: #E8EDF2 !important;
         }
-        [data-testid="stAppViewContainer"] * {
-            color: #1F2A35;
+        [data-testid="stSidebar"] input {
+            background: #2A3240 !important;
+            color: #E8EDF2 !important;
+            border: 1px solid rgba(255,255,255,0.15) !important;
         }
         [data-testid="stMainBlockContainer"] {
             max-width: 100% !important;
