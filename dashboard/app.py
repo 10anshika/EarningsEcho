@@ -430,7 +430,7 @@ def render_score_panel(score_data: dict) -> None:
 def _highlight_html(text: str, neg_map: dict[str, bool]) -> str:
     """Wrap hedging phrases in amber marks and negative sentences in light-red spans; return HTML."""
     if not text:
-        return "<p><em>(No text available)</em></p>"
+        return '<div style="color:#E8EDF2;line-height:1.75;font-size:14px"><em>(No text available)</em></div>'
 
     from nltk.tokenize import sent_tokenize
     sentences = sent_tokenize(text)
@@ -439,7 +439,7 @@ def _highlight_html(text: str, neg_map: dict[str, bool]) -> str:
     for sent in sentences:
         highlighted = _HEDGE_PATTERN.sub(
             lambda m: (
-                f'<mark style="background:#FFA500;color:#000;'
+                f'<mark style="background:#FFA500;color:#1A1A1A;'
                 f'padding:1px 3px;border-radius:3px;font-weight:600">'
                 f'{m.group()}</mark>'
             ),
@@ -447,12 +447,13 @@ def _highlight_html(text: str, neg_map: dict[str, bool]) -> str:
         )
         if neg_map.get(sent, False):
             html_parts.append(
-                f'<span style="background:#FFCCCC;display:inline">{highlighted}</span> '
+                f'<span style="background:#FF4444;color:#FFFFFF;display:inline">{highlighted}</span> '
             )
         else:
             html_parts.append(highlighted + " ")
 
-    return f'<div style="line-height:1.75;font-size:14px">{"".join(html_parts)}</div>'
+    return f'<div style="color:#E8EDF2;line-height:1.75;font-size:14px">{"".join(html_parts)}</div>'
+
 
 
 def render_transcript_panel(score_data: dict) -> None:
@@ -475,10 +476,11 @@ def render_transcript_panel(score_data: dict) -> None:
         )
     with lc2:
         st.markdown(
-            '<span style="background:#FFCCCC;padding:3px 8px;border-radius:3px">'
+            '<span style="background:#FF4444;color:#FFFFFF;padding:3px 8px;border-radius:3px">'
             'Negative sentence</span>',
             unsafe_allow_html=True,
         )
+
 
     with st.spinner("Classifying sentences for highlights..."):
         neg_map_opening, neg_map_qa = _classify_both_sections(opening or "", qa or "")
