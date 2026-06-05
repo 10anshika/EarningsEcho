@@ -20,6 +20,7 @@ from src.nlp.finbert_scorer import load_pipeline, score_text
 from src.nlp.hedging_detector import score_hedging
 from src.nlp.vocab_scorer import score_vocab
 from src.nlp.composite_score import compute_composite
+from config.settings import WEIGHTS_V2
 
 
 # ---------------------------------------------------------------------------
@@ -101,7 +102,12 @@ def analyze(parsed_json_path: str | Path, pipe=None) -> dict:
     vocab_result = score_vocab(opening)
 
     # --- Composite score ---
-    composite = compute_composite(hedge_result, sentiment_result, vocab_result)
+    composite = compute_composite(
+        hedge_result,
+        sentiment_result,
+        vocab_result,
+        weights=WEIGHTS_V2,
+    )
 
     result = {
         "ticker": ticker,

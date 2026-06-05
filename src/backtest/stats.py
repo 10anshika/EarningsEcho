@@ -18,7 +18,25 @@ from scipy import stats as scipy_stats
 from loguru import logger
 
 
-ANNUALIZATION_FACTOR = np.sqrt(252)   # daily returns → annualised Sharpe
+ANNUALIZATION_TRADING_DAYS = 252
+
+
+def _annualization_factor_for_return_col(return_col: str) -> float:
+    """Annualization for event-driven returns.
+
+    return_col is expected to be one of: actual_1d, actual_3d, actual_5d.
+    We assume each observation covers N trading days, so
+      annual_factor = sqrt(252 / N).
+    """
+    try:
+        # e.g. "actual_5d" -> 5
+        window_days = int(return_col.split("_")[-1].replace("d", ""))
+    except Exception:
+        window_days = 1
+    if window_days <= 0:
+        window_days = 1
+    return float(np.sqrt(ANNUALIZATION_TRADING_DAYS / window_days))
+
 
 
 # ---------------------------------------------------------------------------
@@ -65,7 +83,9 @@ def _signal_sharpe(df: pd.DataFrame, return_col: str) -> float:
     sigma = signed_returns.std()
     if sigma == 0 or pd.isna(sigma):
         return float("nan")
-    return float(mu / sigma * ANNUALIZATION_FACTOR)
+    annualization_factor = _annualization_factor_for_return_col(return_col)
+    return float(mu / sigma * annualization_factor)
+
 
 
 def _buy_hold_sharpe(df: pd.DataFrame, return_col: str) -> float:
@@ -76,7 +96,9 @@ def _buy_hold_sharpe(df: pd.DataFrame, return_col: str) -> float:
     mu, sigma = returns.mean(), returns.std()
     if sigma == 0 or pd.isna(sigma):
         return float("nan")
-    return float(mu / sigma * ANNUALIZATION_FACTOR)
+    annualization_factor = _annualization_factor_for_return_col(return_col)
+    return float(mu / sigma * annualization_factor)
+
 
 
 # ---------------------------------------------------------------------------

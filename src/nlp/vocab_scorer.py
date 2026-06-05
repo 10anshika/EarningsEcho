@@ -117,7 +117,6 @@ BACKWARD_LOOKING: list[str] = [
     "entered",
     "acquired",
     "divested",
-    "returned",
     "paid",
     "repurchased",
     "recognized",

@@ -233,6 +233,8 @@ def _empty_result() -> dict:
         "approximator_count": 0,
         "shield_count": 0,
         "plausibility_count": 0,
+        "financial_count": 0,
         "uncertainty_flag": False,
         "top_phrases": [],
     }
+

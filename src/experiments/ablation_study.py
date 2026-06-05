@@ -12,6 +12,20 @@ import numpy as np
 import pandas as pd
 from loguru import logger
 
+
+# NOTE: mlflow must NOT be imported at module import time on Streamlit Cloud.
+# It can crash due to protobuf/opentelemetry conflicts. Use a safe lazy import.
+def _lazy_mlflow():
+    """Safely import mlflow. Return None if mlflow is unavailable."""
+    try:
+        import mlflow  # type: ignore
+
+        return mlflow
+    except ImportError:
+        logger.warning("mlflow is not available; continuing without it.")
+        return None
+
+
 _ROOT = Path(__file__).parents[2]
 sys.path.insert(0, str(_ROOT))
 
@@ -91,9 +105,95 @@ def _directional_accuracy(df: pd.DataFrame, score_col: str) -> tuple[float, int,
     return float(correct.mean()), int(correct.sum()), int(len(correct))
 
 
+def _cross_val_accuracy(
+    df_dir: pd.DataFrame,
+    weight_combos: list[dict],
+    n_folds: int = 5,
+) -> float:
+    """Cross-validated mean directional accuracy over a weight grid."""
+    if n_folds <= 1:
+        raise ValueError("n_folds must be >= 2")
+
+    df_dir = df_dir.reset_index(drop=True)
+    n = len(df_dir)
+    if n == 0:
+        return float("nan")
+
+    fold_sizes = [n // n_folds] * n_folds
+    for i in range(n % n_folds):
+        fold_sizes[i] += 1
+
+    fold_bounds: list[tuple[int, int]] = []
+    start = 0
+    for sz in fold_sizes:
+        end = start + sz
+        fold_bounds.append((start, end))
+        start = end
+
+    val_accs: list[float] = []
+
+    for fold_idx in range(n_folds):
+        val_start, val_end = fold_bounds[fold_idx]
+        val_df = df_dir.iloc[val_start:val_end].copy()
+        train_df = pd.concat(
+            [
+                df_dir.iloc[:val_start],
+                df_dir.iloc[val_end:],
+            ],
+            axis=0,
+        ).copy()
+
+        best_combo = None
+        best_acc = float("-inf")
+
+        for combo in weight_combos:
+            w_h = float(combo["w_h"])
+            w_s = float(combo["w_s"])
+            w_v = float(combo["w_v"])
+            w_d = float(combo["w_d"])
+
+            score_col = "score_grid"
+            train_df[score_col] = 100 * (
+                w_h * train_df["hedging_norm"]
+                + w_s * train_df["negative_sentiment_norm"]
+                + w_v * train_df["backward_ratio_norm"]
+                + w_d * train_df["pr_qa_divergence_norm"]
+            )
+
+            acc, _n_correct, _n_directional = _directional_accuracy(train_df, score_col)
+            if np.isnan(acc):
+                continue
+            if acc > best_acc:
+                best_acc = acc
+                best_combo = combo
+
+        if best_combo is None:
+            val_accs.append(float("nan"))
+            continue
+
+        w_h = float(best_combo["w_h"])
+        w_s = float(best_combo["w_s"])
+        w_v = float(best_combo["w_v"])
+        w_d = float(best_combo["w_d"])
+
+        val_df["score_grid"] = 100 * (
+            w_h * val_df["hedging_norm"]
+            + w_s * val_df["negative_sentiment_norm"]
+            + w_v * val_df["backward_ratio_norm"]
+            + w_d * val_df["pr_qa_divergence_norm"]
+        )
+
+        val_acc, _n_correct, _n_directional = _directional_accuracy(val_df, "score_grid")
+        val_accs.append(val_acc)
+
+    val_accs_np = np.array(val_accs, dtype=float)
+    return float(np.nanmean(val_accs_np))
+
+
 def run_ablation_study(out_path: str | Path = _ROOT / "data" / "ablation_grid_results.csv") -> pd.DataFrame:
     """Run 4-signal grid search and rank by directional accuracy."""
     df = _load_base_frame()
+
 
     # Weighted scoring uses sections_found==True only
     df_dir = df[df["sections_found"] == True].copy()  # noqa: E712
@@ -143,6 +243,22 @@ def run_ablation_study(out_path: str | Path = _ROOT / "data" / "ablation_grid_re
                 )
 
     results = pd.DataFrame(rows).sort_values("directional_accuracy", ascending=False)
+
+    # Cross-validation accuracy over the same weight grid (instead of in-sample ranking only)
+    weight_combos = [
+        {
+            "w_h": r["w_hedging"],
+            "w_s": r["w_negative_sentiment"],
+            "w_v": r["w_backward_ratio"],
+            "w_d": r["w_pr_qa_divergence"],
+        }
+        for r in rows
+    ]
+    cv_accuracy = _cross_val_accuracy(df_dir, weight_combos)
+    logger.info(f"Cross-val accuracy: {cv_accuracy:.4f}")
+
+    results["cv_accuracy"] = cv_accuracy
+
 
     print("\n=== Ablation Grid Search (Top Combos by Directional Accuracy) ===")
     print(results.head(20).to_string(index=False))

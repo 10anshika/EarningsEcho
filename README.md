@@ -395,7 +395,7 @@ EarningsEcho/
 
 Browse all 264 pre-scored transcripts instantly:
 
-**[→ earningsecho.streamlit.app](https://earningsecho.streamlit.app)**
+**[→ earningsecho.streamlit.app](https://earningsecho.streamlit.app) (Live Demo)**
 
 ### Option 2: Run Locally
 
@@ -439,21 +439,21 @@ python -m src.analysis.confidence_intervals
 mlflow ui  # http://localhost:5000
 ```
 
-### Optional: Bilingual Explainer
+### Optional: Bilingual Explainer (English + Hindi)
 
-Add a Gemini API key to `.streamlit/secrets.toml` for English + Hindi summaries:
+The dashboard can generate a bilingual explanation of the current score using **Groq (Llama 3.x)**.
+
+1) Add `GROQ_API_KEY` to Streamlit secrets:
 
 ```toml
-GEMINI_API_KEY = "your-key-here"
+GROQ_API_KEY = "your-key-here"
 ```
 
-Notes
------
-- The bilingual explainer calls the Gemini endpoint (`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent`). If `GEMINI_API_KEY` is missing, Tab 6 will show an error and no summary will be generated.
-
+2) If `GROQ_API_KEY` is missing, Tab 6 will show an error and no summary will be generated.
 
 
 ---
+
 
 ## What Makes This Different
 

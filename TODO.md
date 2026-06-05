@@ -1,5 +1,7 @@
 # TODO
 
-- [ ] Fix Streamlit resume crash by adding missing `import numpy as np` in `dashboard/app.py`.
-- [ ] Run `streamlit run dashboard/app.py` and verify tabs render (especially Backtest tab).
+- [ ] Update README to match actual entrypoints and API keys used by the dashboard (Claude/Grok mismatch).
+- [ ] Add a short section for running MLflow locally (mlflow ui) and how to set API keys.
+- [ ] Create/confirm a git commit message and push instructions.
+- [ ] (Optional) Run a quick smoke test: `python run_experiments.py` and `python -m streamlit run dashboard/app.py` if environment permits.
 
